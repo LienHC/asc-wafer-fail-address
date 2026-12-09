@@ -8,6 +8,10 @@
 
 「匯入並分析」與「Refresh Maps」完成後自動更新兩張報表。詳見 [W/R Performance 說明](docs/WR_PERFORMANCE.md)。
 
+## Address Data Auto output - TNO by WT v1.0
+
+獨立的地址匯出版。每個 WT 各有一張地址表，例如 #01WT2。表頭顯示數字 TNO，最後一欄為 BL=1 Cat。[下載 Excel](templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.0.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output---tno-by-wt-v10)
+
 ## Address Data Auto output v1.9
 
 批次匯出完成後會顯示檔案數與運行時間。開啟匯出的 `.xlsm` 並啟用巨集，即可雙擊 Cat Wafer Map 上的 Chip 查看失效明細。[下載 Excel](templates/Address%20Data%20Auto%20output_v1.9.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output-v19)

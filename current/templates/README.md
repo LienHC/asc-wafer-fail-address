@@ -36,6 +36,17 @@
 
 驗證採合成資料，尚未以公司正式 ASC 執行完整匯入；Excel 2016 實機相容性亦未另行驗證。
 
+## Address Data Auto output - TNO by WT v1.0
+
+[下載 v1.0（.xlsm）](Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.0.xlsm?raw=true)
+
+1. 在 Windows 桌面版 Excel 開啟範本並啟用巨集。Config 的 A:C 為 TNO、Item Name、Test Voltage，合併原有 Monitor 與 Function 測試項目。
+2. 從 Config 執行批次匯出並選取 ASC 檔案。每片 wafer 輸出一個 .xlsm，每個 WT 各有一張地址表，例如 #01WT1、#01WT2。單獨匯入 WT2 時會保留 WT2。
+3. 地址表依序顯示 X／Y／BLK／WL／BL／IO、各 TNO 的 Fail 標記，以及最後一欄 BL=1 Cat。表頭是數字 TNO，測試名稱可查看 Excel 註解。Cat 取自同一 WT 的 TNO=1000。結果活頁簿包含各 WT 的地址表及 Cat Wafer Map。
+4. 開啟結果檔並啟用巨集，雙擊 Cat Wafer Map 上的晶粒即可篩選該 WT 的地址表。
+
+已用兩片模擬晶圓驗證分片、WT 命名、數字表頭與註解、BL=1 Cat 及晶粒篩選。
+
 ## Address Data Auto output v1.9
 
 [下載 v1.9（.xlsm）](Address%20Data%20Auto%20output_v1.9.xlsm?raw=true)
