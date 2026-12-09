@@ -8,9 +8,9 @@
 
 「匯入並分析」與「Refresh Maps」完成後自動更新兩張報表。詳見 [W/R Performance 說明](docs/WR_PERFORMANCE.md)。
 
-## Address Data Auto output - TNO by WT v1.0
+## Address Data Auto output - TNO by WT v1.4
 
-獨立的地址匯出版。每個 WT 各有一張地址表，例如 #01WT2。表頭顯示數字 TNO，最後一欄為 BL=1 Cat。[下載 Excel](templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.0.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output---tno-by-wt-v10)
+Config 只需填 TNO，Item Name 選填。批次匯出依 WT 分頁，Excel 左下角顯示進度。[下載 Excel](templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.4.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output---tno-by-wt-v14)
 
 ## Address Data Auto output v1.9
 

@@ -36,6 +36,16 @@
 
 驗證採合成資料，尚未以公司正式 ASC 執行完整匯入；Excel 2016 實機相容性亦未另行驗證。
 
+## Address Data Auto output - TNO by WT v1.4
+
+[下載 v1.4（.xlsm）](Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.4.xlsm?raw=true)
+
+1. 在 Windows 桌面版 Excel 開啟範本並啟用巨集。Config A 欄填有效 TNO。B 欄 Item Name 選填，有填才會成為 TNO 表頭的註解。
+2. 使用 **Import ASC and Export Wafers** 選取 ASC。左下角狀態列顯示整體進度、目前 wafer／WT 和處理階段。Config 的 **Export Log** 從 D7:F7 開始，記錄來源、狀態與輸出路徑或訊息。
+3. 每片 wafer 匯出一個活頁簿，只有 #01WT1、#01WT2 這類地址分頁。表頭的數字 TNO 由下往上排列，Fail 標記 1 以淡紅色顯示，最後一欄是各 WT 的 TNO=1000 BL=1 Cat。
+
+已用模擬 ASC 驗證只填 TNO 即可輸出正確的 Address、Fail 標記與 BL=1 Cat，以及 Export Log 對齊。
+
 ## Address Data Auto output - TNO by WT v1.0
 
 [下載 v1.0（.xlsm）](Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.0.xlsm?raw=true)
