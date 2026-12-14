@@ -7,8 +7,8 @@ Private Const LEGACY_SUMMARY_SHEET As String = "W&R Performance"
 Private Const LEGACY_SCAN_SHEET As String = "Scan W-R Performance"
 
 Public Sub BuildReport(ByVal wb As Workbook)
-    Dim loc As Worksheet, idx As Worksheet, ws As Worksheet
-    Dim coords As Object, passByWT As Object, passChips As Object
+    Dim idx As Worksheet, ws As Worksheet
+    Dim passByWT As Object, passChips As Object
     Dim masks As Object, patterns As Collection
     Dim seenPatterns As Object, panels As Object
     Dim data As Variant, key As Variant, totals As Variant
@@ -16,21 +16,11 @@ Public Sub BuildReport(ByVal wb As Workbook)
     Dim last As Long, i As Long, j As Long, phase As Long, phases As Long
     Dim category As Long, top As Long, col As Long, columns As Long, totalDie As Long
     Dim combinationCounts(0 To 15) As Long, detailTop As Long, chartCount As Long
+    Dim hasPanel As Boolean
     Dim chip As String, scope As String, panel As String, pattern As Variant, wt As String
     Dim lot As String, wafer As String, manifestRow As Long
 
-    Set loc = wb.Worksheets("Chip Locations"): Set idx = wb.Worksheets("Import Index")
-    Set coords = CreateObject("Scripting.Dictionary")
-    last = loc.Cells(loc.Rows.Count, 1).End(xlUp).Row
-    If last >= 2 Then
-        data = loc.Range("A2:B" & last).Value2
-        For i = 1 To UBound(data, 1)
-            If Len(CStr(data(i, 1))) > 0 And Len(CStr(data(i, 2))) > 0 Then
-                chip = CStr(CLng(data(i, 1))) & "|" & CStr(CLng(data(i, 2)))
-                coords(chip) = True
-            End If
-        Next i
-    End If
+    Set idx = wb.Worksheets("Import Index")
     phases = BLKVminEngine.BLK_PhaseCount(wb)
     Set passByWT = DCPassChipsByWT(wb, phases)
     Set masks = CreateObject("Scripting.Dictionary")
@@ -96,55 +86,66 @@ Public Sub BuildReport(ByVal wb As Workbook)
     lot = Left$(lot, 6)
     If IsNumeric(wafer) And Len(wafer) > 0 Then wafer = "#" & Format$(CLng(wafer), "00")
     Set ws = ReportSheet(wb)
-    columns = 3 + 4 * phases
-    If columns < 7 Then columns = 7
-    With ws.Cells(1, 1).Resize(5 + 6 * patterns.Count, columns)
-        .Font.Name = "Calibri": .Font.Size = 11
-        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
-        .RowHeight = 25
-    End With
+    columns = 3 + 5 * phases
     ws.Columns(1).ColumnWidth = 29
     ws.Columns(2).ColumnWidth = 12
     ws.Columns(3).ColumnWidth = 17
     ws.Cells(1, 4).Resize(, columns - 3).EntireColumn.ColumnWidth = 11
     color = Array(RGB(255, 217, 102), vbWhite, RGB(255, 102, 0), RGB(227, 231, 235))
-    top = 1
-    detailTop = 5 + 5 * patterns.Count
-    For Each pattern In patterns
-        With ws.Cells(top, 1).Resize(4, columns)
+    If patterns.Count > 0 Then
+        With ws.Cells(1, 1).Resize(2 + patterns.Count, columns)
+            .Font.Name = "Calibri": .Font.Size = 11
+            .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+            .RowHeight = 25
             .Borders.LineStyle = xlContinuous: .Borders.Color = RGB(194, 207, 218)
             .Borders.Weight = xlThin
         End With
         For j = 1 To 3
-            ws.Cells(top, j).Resize(2, 1).Merge
+            ws.Cells(1, j).Resize(2, 1).Merge
         Next j
-        ws.Cells(top, 1).Value2 = CStr(pattern) & vbLf & SUMMARY_SHEET
-        ws.Cells(top, 2).Value2 = "Wafer"
-        ws.Cells(top, 3).Value2 = "Total Die"
-        With ws.Cells(top, 1).Resize(2, 3)
+        ws.Range("A1").Value2 = "Pattern"
+        ws.Range("B1").Value2 = "Lot ID"
+        ws.Range("C1").Value2 = "Wafer"
+        With ws.Range("A1:C2")
             .Interior.Color = RGB(23, 50, 77): .Font.Color = vbWhite
-            .Font.Bold = True: .WrapText = True
+            .Font.Bold = True
         End With
-        ws.Cells(top + 2, 1).Value2 = lot
-        ws.Cells(top + 2, 2).Value2 = wafer
-        ws.Cells(top + 2, 3).Value2 = coords.Count
-        ws.Cells(top + 3, 3).Value2 = "DC Pass Chips"
         For phase = 1 To phases
-            wt = "WT" & phase: col = 4 + 4 * (phase - 1)
-            With ws.Cells(top, col).Resize(1, 4)
-                .Merge: .Value2 = wt & " Chips"
+            col = 4 + 5 * (phase - 1)
+            ws.Columns(col).ColumnWidth = 17
+            With ws.Cells(1, col).Resize(1, 5)
+                .Merge: .Value2 = "WT" & phase
                 .Interior.Color = RGB(23, 50, 77): .Font.Color = vbWhite: .Font.Bold = True
             End With
+            With ws.Cells(2, col)
+                .Value2 = "DC Pass Chips": .Interior.Color = RGB(221, 235, 247): .Font.Bold = True
+            End With
+            For j = 0 To 3
+                With ws.Cells(2, col + 1 + j)
+                    .Value2 = labels(j): .Interior.Color = color(j): .Font.Bold = True
+                    If j = 3 Then .Font.Color = RGB(102, 102, 102)
+                End With
+            Next j
+        Next phase
+    End If
+    top = 3
+    detailTop = 7 + patterns.Count
+    For Each pattern In patterns
+        ws.Cells(top, 1).Value2 = CStr(pattern)
+        ws.Cells(top, 2).Value2 = lot
+        ws.Cells(top, 3).Value2 = wafer
+        For phase = 1 To phases
+            wt = "WT" & phase: col = 4 + 5 * (phase - 1)
             totals = Array(0&, 0&, 0&, 0&)
             panel = wt & "|" & CStr(pattern)
+            hasPanel = panels.Exists(panel)
             Set passChips = passByWT(wt)
             totalDie = passChips.Count
-            With ws.Cells(top + 3, col).Resize(1, 4)
-                .Merge
+            With ws.Cells(top, col)
                 .Value2 = totalDie
                 .Interior.Color = RGB(221, 235, 247)
             End With
-            If panels.Exists(panel) Then
+            If hasPanel Then
                 Erase combinationCounts
                 For Each key In passChips
                     scope = panel & "|" & CStr(key)
@@ -160,13 +161,9 @@ Public Sub BuildReport(ByVal wb As Workbook)
                 chartCount = chartCount + 1
             End If
             For j = 0 To 3
-                With ws.Cells(top + 1, col + j)
-                    .Value2 = labels(j): .Interior.Color = color(j): .Font.Bold = True
-                    If j = 3 Then .Font.Color = RGB(102, 102, 102)
-                End With
-                With ws.Cells(top + 2, col + j)
+                With ws.Cells(top, col + 1 + j)
                     .NumberFormat = "0.00%"
-                    If totalDie > 0 And panels.Exists(panel) Then
+                    If totalDie > 0 And hasPanel Then
                         .Value2 = CDbl(totals(j)) / totalDie
                     Else
                         .Value2 = "-"
@@ -175,16 +172,18 @@ Public Sub BuildReport(ByVal wb As Workbook)
                 End With
             Next j
         Next phase
-        ws.Rows(top + 2).RowHeight = 28
-        top = top + 5
+        top = top + 1
     Next pattern
     If patterns.Count = 0 Then
-        ws.Range("A1:G2").Merge: ws.Range("A1").Value2 = SUMMARY_SHEET & " - run Import and Analyze to populate Maps."
-        ws.Range("A1").WrapText = True
+        With ws.Cells(1, 1).Resize(2, columns)
+            .Merge: .Value2 = SUMMARY_SHEET & " - run Import and Analyze to populate Maps."
+            .WrapText = True
+            .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+        End With
         top = 4
     End If
     With ws.Cells(top, 1).Resize(1, columns)
-        .Merge: .Value2 = "Each WT uses its own DC Pass Chips count. Total Die is the raw wafer count."
+        .Merge: .Value2 = "Each percentage uses the DC Pass Chips count in its WT group."
     End With
     With ws.Cells(top + 1, 1).Resize(1, columns)
         .Merge: .Value2 = "Excluded Cat in each WT = C10 / C11 / C14 / C15 / C16 / C17 / C20"

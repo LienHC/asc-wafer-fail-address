@@ -1,5 +1,5 @@
 param(
- [string]$Workbook=(Join-Path $PSScriptRoot '../templates/SRAM Extra BLK Failure  Analysis_v13.8.xlsm'),
+ [string]$Workbook=(Join-Path $PSScriptRoot '../templates/SRAM Extra BLK Failure  Analysis_v13.9.xlsm'),
  [string]$Output=(Join-Path ([IO.Path]::GetTempPath()) 'Native_WR_Performance_Test.xlsm')
 )
 $ErrorActionPreference='Stop';$app=$null;$book=$null
@@ -133,41 +133,48 @@ End Sub
  Check-ReportTabs
  $ws=$book.Worksheets.Item('Fail Type Summary')
  Check ($ws.CodeName -eq $summaryCodeName) 'Refresh created a new worksheet instead of renaming the summary'
- Check ($ws.Range('A1').Value2 -eq "Scan`nFail Type Summary") 'Scan merged title'
- Check ($ws.Range('D1').Value2 -eq 'WT1 Chips' -and $ws.Range('H1').Value2 -eq 'WT2 Chips' -and $ws.Range('L1').Value2 -eq 'WT3 Chips') 'WT group headers'
- Check ($ws.Range('A3').Value2 -eq 'FAX768' -and $ws.Range('B3').Value2 -eq '#01' -and $ws.Range('C3').Value2 -eq 36) 'Identity or raw wafer die count wrong'
- Check ($ws.Range('D4').Value2 -eq 29 -and $ws.Range('H4').Value2 -eq 31 -and $ws.Range('L4').Value2 -eq 19) 'Summary reused a WT denominator'
- Check ($ws.Range('D3').Value2 -eq (15.0/29) -and $ws.Range('E3').Value2 -eq (15.0/29) -and $ws.Range('F3').Value2 -eq (3.0/29) -and $ws.Range('G3').Value2 -eq 0) 'Deduplication, exclusion or matching counts wrong'
- Check ($ws.Range('H3').Value2 -eq (4.0/31) -and $ws.Range('I3').Value2 -eq (3.0/31) -and $ws.Range('J3').Value2 -eq (3.0/31)) 'WT2 Scan per-mode numerators'
- Check ($ws.Range('K3').Value2 -eq (1.0/31) -and $ws.Range('N8').Value2 -eq 0 -and $ws.Range('M8').Value2 -eq (1.0/19)) 'WT or Pattern mixed'
- Check ($ws.Range('A6').Value2 -eq "March`nFail Type Summary") 'March did not output'
- Check ($ws.Range('D3:O3').NumberFormat -eq '0.00%') 'Percentage format'
- Check ($ws.Range('D3').Text -eq '51.72%') 'Extra count text found'
- foreach($address in @('A1:O3','A111:D132')){
+ Check ($ws.Range('A1').Value2 -eq 'Pattern' -and $ws.Range('B1').Value2 -eq 'Lot ID' -and $ws.Range('C1').Value2 -eq 'Wafer') 'Integrated table identity headers'
+ Check ($ws.Range('D1').Value2 -eq 'WT1' -and $ws.Range('I1').Value2 -eq 'WT2' -and $ws.Range('N1').Value2 -eq 'WT3') 'Integrated WT group headers'
+ Check ($ws.Range('D2').Value2 -eq 'DC Pass Chips' -and $ws.Range('I2').Value2 -eq 'DC Pass Chips' -and $ws.Range('N2').Value2 -eq 'DC Pass Chips') 'DC Pass Chips column missing'
+ Check ($ws.Range('A3').Value2 -eq 'Scan' -and $ws.Range('A4').Value2 -eq 'March' -and $ws.Range('A6').Value2 -like 'Excluded Cat*') 'Scan and March must occupy consecutive rows in a single table'
+ for($r=3;$r -le 4;$r++){
+  Check ($ws.Cells.Item($r,2).Value2 -eq 'FAX768' -and $ws.Cells.Item($r,3).Value2 -eq '#01') "Lot or wafer identity wrong on row $r"
+  Check ($ws.Cells.Item($r,4).Value2 -eq 29 -and $ws.Cells.Item($r,9).Value2 -eq 31 -and $ws.Cells.Item($r,14).Value2 -eq 19) "Summary reused a WT denominator on row $r"
+ }
+ Check ($ws.Range('E3').Value2 -eq (15.0/29) -and $ws.Range('F3').Value2 -eq (15.0/29) -and $ws.Range('G3').Value2 -eq (3.0/29) -and $ws.Range('H3').Value2 -eq 0) 'Deduplication, exclusion or matching counts wrong'
+ Check ($ws.Range('J3').Value2 -eq (4.0/31) -and $ws.Range('K3').Value2 -eq (3.0/31) -and $ws.Range('L3').Value2 -eq (3.0/31) -and $ws.Range('M3').Value2 -eq (1.0/31)) 'WT2 Scan per-mode numerators'
+ Check ($ws.Range('J4').Value2 -eq (9.0/31) -and $ws.Range('K4').Value2 -eq (9.0/31) -and $ws.Range('Q4').Value2 -eq 0 -and $ws.Range('P4').Value2 -eq (1.0/19)) 'WT or Pattern mixed'
+ Check ($ws.Range('E3:H4').NumberFormat -eq '0.00%' -and $ws.Range('J3:M4').NumberFormat -eq '0.00%' -and $ws.Range('O3:R4').NumberFormat -eq '0.00%') 'Percentage format'
+ Check ($ws.Range('E3').Text -eq '51.72%') 'Unexpected percentage display'
+ foreach($address in @('A1:R4','A105:D126')){
   $table=$ws.Range($address)
   Check ($table.Font.Name -eq 'Calibri' -and $table.Font.Size -eq 11) "Font for $address"
   Check ($table.HorizontalAlignment -eq -4108 -and $table.VerticalAlignment -eq -4108) "Center alignment for $address"
  }
- Check ($ws.Range('M3').Value2 -eq (1.0/19) -and $ws.ChartObjects().Count -eq 6) 'WT3 Scan denominator or chart count'
- Check ($ws.Range('A111').Value2 -eq 'March / WT2 | Fail Count Detail') 'Detailed WT/Pattern title'
- Check ($ws.Range('B112').Value2 -eq 'Fail Count' -and $ws.Range('C112').Value2 -eq 'DC Pass Chips') 'Detail headers'
- Check ($ws.Range('A121').Value2 -eq 'W + R') 'W + R must be distinct from RW'
- Check ($ws.Range('A131').Value2 -eq 'W + R + RW + X') 'Four-mode combination label'
- for($r=113;$r -le 132;$r++){
-  $expected=if($r -le 114){9}elseif($r -le 116){8}elseif($r -eq 121){2}elseif($r -eq 132){15}else{1}
+ Check ($ws.Range('P3').Value2 -eq (1.0/19) -and $ws.ChartObjects().Count -eq 6) 'WT3 Scan denominator or chart count'
+ Check ($ws.Range('A105').Value2 -eq 'March / WT2 | Fail Count Detail') 'Detailed WT/Pattern title'
+ Check ($ws.Range('B106').Value2 -eq 'Fail Count' -and $ws.Range('C106').Value2 -eq 'DC Pass Chips') 'Detail headers'
+ Check ($ws.Range('A115').Value2 -eq 'W + R') 'W + R must be distinct from RW'
+ Check ($ws.Range('A125').Value2 -eq 'W + R + RW + X') 'Four-mode combination label'
+ for($r=107;$r -le 126;$r++){
+  $expected=if($r -le 108){9}elseif($r -le 110){8}elseif($r -eq 115){2}elseif($r -eq 126){15}else{1}
   Check ($ws.Cells.Item($r,2).Value2 -eq $expected) "Incorrect numerator on detail row $r"
   Check ($ws.Cells.Item($r,3).Value2 -eq 31) "Incorrect denominator on detail row $r"
   Check ($ws.Cells.Item($r,4).Value2 -eq ($expected / 31.0)) "Incorrect share on detail row $r"
  }
- Check ($ws.Range('D131').Text -eq '3.23%') 'Permutation percentage format'
+ Check ($ws.Range('D125').Text -eq '3.23%') 'Permutation percentage format'
  Check ($ws.ChartObjects(5).Chart.ChartTitle.Text -like 'March / WT2*31 DC Pass Chips') 'Chart uses the matching panel and denominator'
  Check ($ws.ChartObjects(5).Chart.SeriesCollection(1).Points().Count -eq 19) 'Chart must show four independent metrics and 15 combinations'
  $book.SaveCopyAs($Output)
+ # An unavailable Pattern/WT panel keeps the WT denominator and shows dashes.
+ $index.Cells.Item(7,46).Resize(1,8).ClearContents()
+ Run-Report
+ Check ($ws.Range('N4').Value2 -eq 19 -and $ws.Range('P4').Value2 -eq '-' -and $ws.ChartObjects().Count -eq 5) 'Missing Pattern/WT panel'
  # Rerunning with one WT must remove WT2/3.
  $loc.Range('E3:E4').ClearContents()
  $index.Cells.Item(3,46).Resize($panels.Count-1,8).ClearContents()
  Run-Report
- Check ($ws.Range('H1').Value2 -eq $null -and $ws.Range('A6').Value2 -ne "March`nFail Type Summary") 'Stale WT or Pattern'
+ Check ($ws.Range('I1').Value2 -eq $null -and $ws.Range('A4').Value2 -ne 'March') 'Stale WT or Pattern'
  Check ($ws.ChartObjects().Count -eq 1) 'Rerun retained stale charts'
  Check-ReportTabs
  # Zero denominator must display a dash.
@@ -177,8 +184,8 @@ End Sub
  }
  Write-Map
  Run-Report
- Check ($ws.Range('D4').Value2 -eq 0 -and $ws.Range('D3').Value2 -eq '-') 'Division by zero'
- Check ($ws.Range('B17').Value2 -eq 0 -and $ws.Range('C17').Value2 -eq 0 -and $ws.Range('D17').Value2 -eq '-') 'Zero denominator detail'
+ Check ($ws.Range('D3').Value2 -eq 0 -and $ws.Range('E3').Value2 -eq '-') 'Division by zero'
+ Check ($ws.Range('B10').Value2 -eq 0 -and $ws.Range('C10').Value2 -eq 0 -and $ws.Range('D10').Value2 -eq '-') 'Zero denominator detail'
  # A duplicate old summary and Scan tab must also be removed on invalidation.
  $legacy=$book.Worksheets.Add()
  $legacy.Name='W&R Performance'
@@ -192,7 +199,7 @@ End Sub
  $book=$app.Workbooks.Open($Output,0,$true)
  Check-ReportTabs
  $ws=$book.Worksheets.Item('Fail Type Summary')
- Check ($ws.Range('D3').Value2 -eq (15.0/29) -and $ws.ChartObjects().Count -eq 6) 'Saved report did not survive reopen'
- Write-Output 'PASS 3 WT / 2 Pattern percentages, per-WT DC pass cohorts, per-chip/category deduplication, zero counts, overlap, all 15 combinations, detail counts and charts, Scan pattern counts, legacy tab migration, rerun, zero denominator and stale invalidation.'
+ Check ($ws.Range('E3').Value2 -eq (15.0/29) -and $ws.Range('A4').Value2 -eq 'March' -and $ws.ChartObjects().Count -eq 6) 'Saved report did not survive reopen'
+ Write-Output 'PASS one table for Scan and March, 3 WT percentages, per-WT DC pass cohorts, per-chip/category deduplication, zero counts, overlap, all 15 combinations, detail counts and charts, Scan pattern counts, legacy tab migration, rerun, zero denominator and stale invalidation.'
  Write-Output 'PASS saved report reopened in native Excel with counts and charts intact.'
 }finally{if($book){$book.Close($false)};if($app){$app.Quit()}}

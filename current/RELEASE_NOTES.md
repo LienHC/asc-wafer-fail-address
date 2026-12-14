@@ -1,3 +1,10 @@
+# v13.9
+
+- `Fail Type Summary` 使用一個共用表頭，Scan、March 等 Pattern 各列一行。
+- 各 WT 欄組以 `DC Pass Chips` 顯示失效率分母，取代 `Total Die` 欄。各 Pattern 的失效組合明細和圖表仍位於總表下方。
+
+---
+
 # v13.8
 
 - 將 `W&R Performance` 工作表更名為 `Fail Type Summary`，移除獨立的 `Scan W-R Performance` 輸出。

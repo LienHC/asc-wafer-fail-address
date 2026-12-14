@@ -4,7 +4,7 @@ import sys
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from oletools.olevba import VBA_Parser
-r=Path(__file__).resolve().parents[1];p=Path(sys.argv[1]) if len(sys.argv)>1 else r/'templates/SRAM Extra BLK Failure  Analysis_v13.8.xlsm'
+r=Path(__file__).resolve().parents[1];p=Path(sys.argv[1]) if len(sys.argv)>1 else r/'templates/SRAM Extra BLK Failure  Analysis_v13.9.xlsm'
 v=VBA_Parser(str(p));modules={n:c for _,_,n,c in v.extract_macros()};v.close()
 def native_source(code):
     # Excel recases identifiers and normalizes blank lines on native save.
@@ -16,6 +16,26 @@ def native_source(code):
         pieces = re.split(r'("(?:[^"\n]|"")*")', line.strip())
         lines.append(''.join(piece if i % 2 else piece.lower() for i, piece in enumerate(pieces)))
     return lines
+if p.name.endswith('Analysis_v13.9.xlsm'):
+    baseline = r / 'templates/SRAM Extra BLK Failure  Analysis_v13.8.xlsm'
+    parser = VBA_Parser(str(baseline))
+    try:
+        expected = {name: code for _, _, name, code in parser.extract_macros()}
+    finally:
+        parser.close()
+    expected['WRPerformance.bas'] = (r / 'src/WRPerformance.bas').read_text()
+    assert modules.keys() == expected.keys(), 'Unexpected VBA modules'
+    for name, source in expected.items():
+        assert native_source(modules[name]) == native_source(source), f'Unexpected VBA source change: {name}'
+        assert modules[name].count('Attribute VB_Name =') == 1, f'Duplicate module attribute: {name}'
+    with ZipFile(baseline) as original, ZipFile(p) as updated:
+        assert updated.testzip() is None
+        assert original.namelist() == updated.namelist()
+        changed = {part for part in original.namelist() if original.read(part) != updated.read(part)}
+        assert changed == {'xl/vbaProject.bin'}, changed
+    print('PASS XLSM v13.9: integrated Fail Type Summary VBA matches source and other workbook content is preserved.')
+    sys.exit(0)
+
 if p.name.endswith('Analysis_v13.8.xlsm'):
     baseline = r / 'templates/SRAM Extra BLK Failure  Analysis_v13.7.xlsm'
     parser = VBA_Parser(str(baseline))

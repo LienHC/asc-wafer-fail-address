@@ -1,8 +1,8 @@
-# SRAM Extra BLK Failure Analysis v13.8
+# SRAM Extra BLK Failure Analysis v13.9
 
-[下載完整 VBA Excel](templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.8.xlsm?raw=true)
+[下載完整 VBA Excel](templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.9.xlsm?raw=true)
 
-`Fail Type Summary` 按 Pattern 與 WT 顯示 W、R、RW、X、15 種精確組合與圖表。每個 WT 使用自身的 DC Pass Count。
+`Fail Type Summary` 把 Scan、March 等 Pattern 放在同一張總表，每個 Pattern 一列。各 WT 欄組顯示自身的 `DC Pass Chips` 和 W、R、RW、X 百分比，下方提供 15 種精確組合明細與圖表。
 
 「匯入並分析」與「Refresh Maps」會自動更新總表，並整理舊版的 W/R 報表分頁。詳見 [W/R Performance 說明](docs/WR_PERFORMANCE.md)。
 

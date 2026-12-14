@@ -2,15 +2,19 @@
 
 更新日期：2026-12-14
 
-## 最新版：SRAM Extra BLK Failure Analysis v13.8
+## 最新版：SRAM Extra BLK Failure Analysis v13.9
 
-**[下載 v13.8 Excel 範本（.xlsm）](https://raw.githubusercontent.com/LienHC/asc-wafer-fail-address/main/current/templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.8.xlsm)**
+**[下載 v13.9 Excel 範本（.xlsm）](https://raw.githubusercontent.com/LienHC/asc-wafer-fail-address/main/current/templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.9.xlsm)**
 
-[檢視檔案](SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.8.xlsm) · [完整更新紀錄](../RELEASE_NOTES.md) · [操作說明](../README.md) · [W/R 報表說明](../docs/WR_PERFORMANCE.md)
+[檢視檔案](SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.9.xlsm) · [完整更新紀錄](../RELEASE_NOTES.md) · [操作說明](../README.md) · [W/R 報表說明](../docs/WR_PERFORMANCE.md)
 
 完整 VBA 已內嵌。下載後以 Windows 桌面版 Excel 開啟，依公司規範允許此活頁簿的巨集，再使用「匯入並分析」或「Refresh Maps」。日常執行不需 Python，也不需手動匯入 VBA。
 
-檔名為 `SRAM Extra BLK Failure  Analysis_v13.8.xlsm`；`Failure` 與 `Analysis` 之間保留兩個空白。此下載連結指向 `main` 上已合併修復的檔案。
+檔名為 `SRAM Extra BLK Failure  Analysis_v13.9.xlsm`；`Failure` 與 `Analysis` 之間保留兩個空白。此下載連結指向 `main` 上已合併修復的檔案。
+
+## v13.9 Scan／March 整合表
+
+Scan、March 等 Pattern 共用一張總表，各占一列。每個 WT 欄組列出自身的 DC Pass Chips 與四類失效率。
 
 ## v13.8 Fail Type Summary
 

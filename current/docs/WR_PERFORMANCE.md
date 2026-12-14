@@ -2,7 +2,7 @@
 
 Import and Analyze and Refresh Maps rebuild the `Fail Type Summary` worksheet. When rebuilding an older workbook, the report adopts the new name and removes the standalone Scan summary sheet.
 
-Each Pattern produces one table. The first header shows the Pattern name and Fail Type Summary, followed by Wafer and Total Die. Imported WT1, WT2 and WT3 each have a merged Chips header and W, R, RW and X percentage columns. Each data row contains the first six LOT characters, the two-digit Wafer number, and the raw wafer die count. The next row shows each WT’s DC Pass Chips count.
+One summary table lists Scan, March, and other available Patterns as separate rows. Each row shows the Pattern name, the first six LOT characters, and the two-digit Wafer number. Each WT group shows its DC Pass Chips count followed by W, R, RW, and X percentages.
 
 The numerator is the number of distinct Chips with a positive count in the corresponding displayed four-quadrant Map category for the same WT and Pattern. A Chip counts once per category regardless of its captured Address count. A Chip can appear in several categories, so the percentages can total more than 100%.
 
@@ -20,4 +20,4 @@ The report reads the generated Wafer Maps cell index. It uses the same Hard Fail
 
 All table cells use Calibri 11, horizontal and vertical center alignment. Worksheet gridlines are hidden. W is yellow, R white, RW orange, and X grey.
 
-Native validation is in current/tools/test_native_wr_performance.ps1. It covers worksheet migration, three WTs, two Patterns, different DC Pass counts for the three WTs, WT-local CATLST and FBC eligibility, repeated rows for the same Chip, zero counts, multi-category Chips, all 15 combinations, chart data, missing panels, 3-to-1 WT reruns, division by zero and stale report invalidation.
+Native validation is in current/tools/test_native_wr_performance.ps1. It covers worksheet migration, one table with two Patterns and three WTs, different DC Pass counts for the three WTs, WT-local CATLST and FBC eligibility, repeated rows for the same Chip, zero counts, multi-category Chips, all 15 combinations, chart data, missing panels, 3-to-1 WT reruns, division by zero and stale report invalidation.
