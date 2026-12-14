@@ -2,13 +2,15 @@ Attribute VB_Name = "WRPerformance"
 Option Explicit
 Option Private Module
 
-Private Const SCAN_REPORT As String = "Scan W-R Performance"
+Private Const SUMMARY_SHEET As String = "Fail Type Summary"
+Private Const LEGACY_SUMMARY_SHEET As String = "W&R Performance"
+Private Const LEGACY_SCAN_SHEET As String = "Scan W-R Performance"
 
 Public Sub BuildReport(ByVal wb As Workbook)
     Dim loc As Worksheet, idx As Worksheet, ws As Worksheet
     Dim coords As Object, passByWT As Object, passChips As Object
     Dim masks As Object, patterns As Collection
-    Dim seenPatterns As Object, panels As Object, scanPanels As Object
+    Dim seenPatterns As Object, panels As Object
     Dim data As Variant, key As Variant, totals As Variant
     Dim labels As Variant, weights As Variant, color As Variant
     Dim last As Long, i As Long, j As Long, phase As Long, phases As Long
@@ -35,7 +37,6 @@ Public Sub BuildReport(ByVal wb As Workbook)
     Set seenPatterns = CreateObject("Scripting.Dictionary")
     Set patterns = New Collection
     Set panels = CreateObject("Scripting.Dictionary")
-    Set scanPanels = CreateObject("Scripting.Dictionary")
 
     last = idx.Cells(idx.Rows.Count, 46).End(xlUp).Row
     If last >= 2 Then
@@ -48,7 +49,6 @@ Public Sub BuildReport(ByVal wb As Workbook)
                 End If
                 wt = CStr(data(i, 3))
                 panels(wt & "|" & pattern) = True
-                If StrComp(Trim$(CStr(pattern)), "Scan", vbTextCompare) = 0 Then scanPanels(wt) = pattern
             End If
         Next i
     End If
@@ -118,7 +118,7 @@ Public Sub BuildReport(ByVal wb As Workbook)
         For j = 1 To 3
             ws.Cells(top, j).Resize(2, 1).Merge
         Next j
-        ws.Cells(top, 1).Value2 = CStr(pattern) & vbLf & "W/R Performance"
+        ws.Cells(top, 1).Value2 = CStr(pattern) & vbLf & SUMMARY_SHEET
         ws.Cells(top, 2).Value2 = "Wafer"
         ws.Cells(top, 3).Value2 = "Total Die"
         With ws.Cells(top, 1).Resize(2, 3)
@@ -179,7 +179,7 @@ Public Sub BuildReport(ByVal wb As Workbook)
         top = top + 5
     Next pattern
     If patterns.Count = 0 Then
-        ws.Range("A1:G2").Merge: ws.Range("A1").Value2 = "W/R Performance - run Import and Analyze to populate Maps."
+        ws.Range("A1:G2").Merge: ws.Range("A1").Value2 = SUMMARY_SHEET & " - run Import and Analyze to populate Maps."
         ws.Range("A1").WrapText = True
         top = 4
     End If
@@ -205,7 +205,6 @@ Public Sub BuildReport(ByVal wb As Workbook)
     ws.PageSetup.Orientation = xlLandscape
     ws.PageSetup.Zoom = False
     ws.PageSetup.FitToPagesWide = 1: ws.PageSetup.FitToPagesTall = False
-    WriteScanReport wb, ws, passByWT, masks, scanPanels, lot, wafer, phases
     ws.Activate: Application.ActiveWindow.DisplayGridlines = False
 End Sub
 
@@ -252,91 +251,6 @@ Private Function DCPassChipsByWT(ByVal wb As Workbook, ByVal phases As Long) As 
     Next first
     Set DCPassChipsByWT = result
 End Function
-
-Private Sub WriteScanReport(ByVal wb As Workbook, ByVal anchor As Worksheet, ByVal passByWT As Object, ByVal masks As Object, _
-                            ByVal scanPanels As Object, ByVal lot As String, ByVal wafer As String, ByVal phases As Long)
-    Dim ws As Worksheet, counts(0 To 7) As Long, failCounts As Variant, passChips As Object
-    Dim phase As Long, top As Long, totalDie As Long, category As Long, j As Long
-    Dim wt As String, panel As String, scope As String, key As Variant
-
-    Set ws = ReportSheet(wb, SCAN_REPORT, anchor.Name)
-    ws.Columns(1).ColumnWidth = 27
-    ws.Columns(2).ColumnWidth = 12
-    ws.Columns(3).ColumnWidth = 19
-    ws.Range("D:J").ColumnWidth = 13
-    top = 1
-    For phase = 1 To phases
-        wt = "WT" & phase
-        If scanPanels.Exists(wt) Then
-            Erase counts
-            Set passChips = passByWT(wt)
-            totalDie = passChips.Count
-            panel = wt & "|" & CStr(scanPanels(wt))
-            For Each key In passChips
-                scope = panel & "|" & CStr(key)
-                category = 0
-                'Keep the Write, Read and Write&Read bits.
-                If masks.Exists(scope) Then category = CLng(masks(scope)) And 7
-                counts(category) = counts(category) + 1
-            Next key
-            failCounts = Array(counts(1) + counts(3) + counts(5) + counts(7), _
-                               counts(2) + counts(3) + counts(6) + counts(7), _
-                               counts(4) + counts(5) + counts(6) + counts(7), _
-                               counts(3), counts(5), counts(6), counts(7))
-            With ws.Cells(top, 1).Resize(5, 10)
-                .Font.Name = "Calibri": .Font.Size = 11
-                .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
-                .RowHeight = 24
-                .Borders.LineStyle = xlContinuous: .Borders.Color = RGB(210, 223, 235)
-            End With
-            With ws.Cells(top, 1).Resize(1, 10)
-                .Interior.Color = RGB(23, 50, 77): .Font.Color = vbWhite: .Font.Bold = True
-            End With
-            ws.Cells(top, 1).Resize(1, 3).Value2 = Array("Scan W/R Performance", "Wafer", "Total Die")
-            With ws.Cells(top, 4).Resize(1, 7)
-                .Merge: .Value2 = wt & " DC Pass Chips"
-            End With
-            With ws.Cells(top + 1, 1).Resize(1, 10)
-                .Value2 = Array("LotID", "#Wfr", "DC Pass Count", "W", "R", "W/R", "W+R", "W+W/R", "R+W/R", "W+R+W/R")
-                .Interior.Color = RGB(221, 235, 247): .Font.Bold = True
-            End With
-            ws.Cells(top + 2, 1).Resize(1, 3).Value2 = Array(lot, wafer, totalDie)
-            ws.Cells(top + 3, 1).Value2 = "Fail Chips"
-            ws.Cells(top + 3, 4).Resize(1, 7).Value2 = failCounts
-            For j = 0 To 6
-                With ws.Cells(top + 2, 4 + j)
-                    .NumberFormat = "0.00%"
-                    .Font.Bold = True
-                    If totalDie > 0 Then .Value2 = CDbl(failCounts(j)) / totalDie Else .Value2 = "-"
-                End With
-            Next j
-            With ws.Cells(top + 4, 1).Resize(1, 10)
-                .Merge: .Value2 = "DC Pass Count uses CATLST and FBC records for " & wt & "."
-                .Interior.Color = RGB(241, 245, 249)
-            End With
-            top = top + 6
-        End If
-    Next phase
-    If top = 1 Then
-        With ws.Range("A1:J2")
-            .Merge: .Value2 = "Scan W/R Performance - no Scan Wafer Map is available."
-            .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
-        End With
-        top = 3
-    Else
-        With ws.Cells(top, 1).Resize(1, 10)
-            .Merge: .Value2 = "W, R and W/R count independently. The + columns use exact combinations of these three modes."
-            .HorizontalAlignment = xlCenter: .WrapText = True: .RowHeight = 24
-        End With
-        top = top + 1
-    End If
-    With ws.PageSetup
-        .PrintArea = ws.Cells(1, 1).Resize(top - 1, 10).Address
-        .Orientation = xlLandscape: .Zoom = False
-        .FitToPagesWide = 1: .FitToPagesTall = False
-    End With
-    ws.Activate: Application.ActiveWindow.DisplayGridlines = False
-End Sub
 
 Private Sub WriteCountDetail(ByVal ws As Worksheet, ByVal top As Long, ByVal pattern As String, ByVal wt As String, _
                              ByVal totals As Variant, ByRef combinationCounts() As Long, ByVal totalDie As Long)
@@ -412,17 +326,14 @@ Private Sub WriteCountDetail(ByVal ws As Worksheet, ByVal top As Long, ByVal pat
     End With
 End Sub
 
-Private Function ReportSheet(ByVal wb As Workbook, Optional ByVal sheetName As String = "W&R Performance", _
-                             Optional ByVal anchorName As String = "Wafer Maps") As Worksheet
+Private Function ReportSheet(ByVal wb As Workbook) As Worksheet
     Dim ws As Worksheet, anchor As Worksheet
-    On Error Resume Next
-    Set ws = wb.Worksheets(sheetName)
-    Set anchor = wb.Worksheets(anchorName)
-    On Error GoTo 0
-    If anchor Is Nothing Then Set anchor = wb.Worksheets("Config")
+    Set ws = ExistingSummary(wb)
     If ws Is Nothing Then
+        Set anchor = FindWorksheet(wb, "Wafer Maps")
+        If anchor Is Nothing Then Set anchor = wb.Worksheets("Config")
         Set ws = wb.Worksheets.Add(After:=anchor)
-        ws.Name = sheetName
+        ws.Name = SUMMARY_SHEET
     End If
     ws.Visible = xlSheetVisible
     If ws.ChartObjects.Count > 0 Then ws.ChartObjects.Delete
@@ -430,22 +341,53 @@ Private Function ReportSheet(ByVal wb As Workbook, Optional ByVal sheetName As S
     Set ReportSheet = ws
 End Function
 
-Public Sub Invalidate(ByVal wb As Workbook)
-    InvalidateSheet wb, "W&R Performance"
-    InvalidateSheet wb, SCAN_REPORT
+Private Function ExistingSummary(ByVal wb As Workbook) As Worksheet
+    Dim ws As Worksheet, legacy As Worksheet
+    Set ws = FindWorksheet(wb, SUMMARY_SHEET)
+    Set legacy = FindWorksheet(wb, LEGACY_SUMMARY_SHEET)
+    If Not legacy Is Nothing Then
+        If ws Is Nothing Then
+            legacy.Name = SUMMARY_SHEET
+            Set ws = legacy
+        Else
+            DeleteLegacySheet legacy
+        End If
+    End If
+    DeleteLegacySheet FindWorksheet(wb, LEGACY_SCAN_SHEET)
+    Set ExistingSummary = ws
+End Function
+
+Private Function FindWorksheet(ByVal wb As Workbook, ByVal sheetName As String) As Worksheet
+    On Error Resume Next
+    Set FindWorksheet = wb.Worksheets(sheetName)
+    On Error GoTo 0
+End Function
+
+Private Sub DeleteLegacySheet(ByVal ws As Worksheet)
+    Dim alerts As Boolean, errorNumber As Long, errorDescription As String
+    If ws Is Nothing Then Exit Sub
+    alerts = Application.DisplayAlerts
+    On Error GoTo Failed
+    Application.DisplayAlerts = False
+    ws.Delete
+    Application.DisplayAlerts = alerts
+    Exit Sub
+Failed:
+    errorNumber = Err.Number
+    errorDescription = Err.Description
+    Application.DisplayAlerts = alerts
+    Err.Raise errorNumber, "WRPerformance.DeleteLegacySheet", errorDescription
 End Sub
 
-Private Sub InvalidateSheet(ByVal wb As Workbook, ByVal sheetName As String)
+Public Sub Invalidate(ByVal wb As Workbook)
     Dim ws As Worksheet
-    On Error Resume Next
-    Set ws = wb.Worksheets(sheetName)
-    On Error GoTo 0
+    Set ws = ExistingSummary(wb)
     If ws Is Nothing Then Exit Sub
     If ws.ChartObjects.Count > 0 Then ws.ChartObjects.Delete
     ws.Cells.UnMerge: ws.Cells.Clear
     ws.PageSetup.PrintArea = "$A$1:$G$2"
     With ws.Range("A1:G2")
-        .Merge: .Value2 = "Source updated. Run Import and Analyze or Refresh Maps to update W/R Performance."
+        .Merge: .Value2 = "Source updated. Run Import and Analyze or Refresh Maps to update " & SUMMARY_SHEET & "."
         .Font.Name = "Calibri": .Font.Size = 11: .WrapText = True
         .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
     End With

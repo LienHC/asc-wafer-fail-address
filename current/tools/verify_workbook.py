@@ -4,7 +4,7 @@ import sys
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from oletools.olevba import VBA_Parser
-r=Path(__file__).resolve().parents[1];p=Path(sys.argv[1]) if len(sys.argv)>1 else r/'templates/SRAM Extra BLK Failure  Analysis_v13.7.xlsm'
+r=Path(__file__).resolve().parents[1];p=Path(sys.argv[1]) if len(sys.argv)>1 else r/'templates/SRAM Extra BLK Failure  Analysis_v13.8.xlsm'
 v=VBA_Parser(str(p));modules={n:c for _,_,n,c in v.extract_macros()};v.close()
 def native_source(code):
     # Excel recases identifiers and normalizes blank lines on native save.
@@ -16,6 +16,47 @@ def native_source(code):
         pieces = re.split(r'("(?:[^"\n]|"")*")', line.strip())
         lines.append(''.join(piece if i % 2 else piece.lower() for i, piece in enumerate(pieces)))
     return lines
+if p.name.endswith('Analysis_v13.8.xlsm'):
+    baseline = r / 'templates/SRAM Extra BLK Failure  Analysis_v13.7.xlsm'
+    parser = VBA_Parser(str(baseline))
+    try:
+        expected = {name: code for _, _, name, code in parser.extract_macros()}
+    finally:
+        parser.close()
+    for name in ('WRPerformance.bas', 'BLKVminEngine.bas'):
+        expected[name] = (r / 'src' / name).read_text()
+    assert modules.keys() == expected.keys(), 'Unexpected VBA modules'
+    for name, source in expected.items():
+        assert native_source(modules[name]) == native_source(source), f'Unexpected VBA source change: {name}'
+        assert modules[name].count('Attribute VB_Name =') == 1, f'Duplicate module attribute: {name}'
+    old_name = b'W&amp;R Performance'
+    new_name = b'Fail Type Summary'
+    renamed = {
+        'xl/workbook.xml': (old_name, new_name, 2),
+        'docProps/app.xml': (old_name, new_name, 2),
+        'xl/sharedStrings.xml': (b'W/R Performance - run Import and Analyze to populate Maps.',
+                                 b'Fail Type Summary - run Import and Analyze to populate Maps.', 1),
+    }
+    with ZipFile(baseline) as original, ZipFile(p) as updated:
+        assert updated.testzip() is None
+        assert original.namelist() == updated.namelist()
+        for part in original.namelist():
+            if part == 'xl/vbaProject.bin':
+                continue
+            old_xml = original.read(part)
+            if part in renamed:
+                old, new, count = renamed[part]
+                assert old_xml.count(old) == count, part
+                old_xml = old_xml.replace(old, new)
+            assert updated.read(part) == old_xml, part
+        content = ET.fromstring(updated.read('xl/workbook.xml'))
+        ns = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+        names = [sheet.attrib['name'] for sheet in content.findall('s:sheets/s:sheet', ns)]
+        assert names.count('Fail Type Summary') == 1
+        assert 'Scan W-R Performance' not in names and 'W&R Performance' not in names
+    print('PASS XLSM v13.8: one Fail Type Summary tab, matching VBA and workbook metadata.')
+    sys.exit(0)
+
 if p.name.endswith('Analysis_v13.7.xlsm'):
     baseline = r / 'templates/SRAM Extra BLK Failure  Analysis_v13.6.xlsm'
     parser = VBA_Parser(str(baseline))

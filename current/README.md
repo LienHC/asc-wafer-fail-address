@@ -1,12 +1,10 @@
-# SRAM Extra BLK Failure Analysis v13.7
+# SRAM Extra BLK Failure Analysis v13.8
 
-[下載完整 VBA Excel](templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.7.xlsm?raw=true)
+[下載完整 VBA Excel](templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.8.xlsm?raw=true)
 
-修正 W/R 報表的分母。WT1、WT2、WT3 各使用自身的 DC Pass Count，依該 WT 的 CATLST 與 FBC Die 座標去重後計算。
+`Fail Type Summary` 按 Pattern 與 WT 顯示 W、R、RW、X、15 種精確組合與圖表。每個 WT 使用自身的 DC Pass Count。
 
-`Scan W-R Performance` 顯示每個 WT 的七種失效計數與百分比。`W&R Performance` 顯示各 Pattern 的 W、R、RW、X、15 種精確組合與圖表，總表逐 WT 列出分母。
-
-「匯入並分析」與「Refresh Maps」完成後自動更新兩張報表。詳見 [W/R Performance 說明](docs/WR_PERFORMANCE.md)。
+「匯入並分析」與「Refresh Maps」會自動更新總表，並整理舊版的 W/R 報表分頁。詳見 [W/R Performance 說明](docs/WR_PERFORMANCE.md)。
 
 ## Address Data Auto output - TNO by WT v1.4
 

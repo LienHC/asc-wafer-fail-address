@@ -1,3 +1,10 @@
+# v13.8
+
+- 將 `W&R Performance` 工作表更名為 `Fail Type Summary`，移除獨立的 `Scan W-R Performance` 輸出。
+- 舊活頁簿重建報表時會整理原有分頁。Scan 與其他 Pattern 一起顯示在總表，各 WT 使用自身的 DC Pass Count。
+
+---
+
 # v13.7
 
 - `W&R Performance` 和 `Scan W-R Performance` 各自使用每個 WT 的 DC Pass Count。分母依同一 WT 的 CATLST 與 FBC 座標去重，扣除 C10、C11、C14、C15、C16、C17、C20。

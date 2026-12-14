@@ -1,9 +1,14 @@
 param(
- [string]$Workbook=(Join-Path $PSScriptRoot '../templates/SRAM Extra BLK Failure  Analysis_v13.7.xlsm'),
+ [string]$Workbook=(Join-Path $PSScriptRoot '../templates/SRAM Extra BLK Failure  Analysis_v13.8.xlsm'),
  [string]$Output=(Join-Path ([IO.Path]::GetTempPath()) 'Native_WR_Performance_Test.xlsm')
 )
 $ErrorActionPreference='Stop';$app=$null;$book=$null
 function Check($ok,$message){if(-not $ok){throw $message}}
+function Check-ReportTabs {
+ $names=@($book.Worksheets | ForEach-Object {$_.Name})
+ Check ($names -contains 'Fail Type Summary') 'Fail Type Summary is missing'
+ Check ($names -notcontains 'W&R Performance' -and $names -notcontains 'Scan W-R Performance') 'A legacy W/R report tab remains'
+}
 function Run-Report {
  try{$app.Run("'"+$book.Name+"'!WRTestHarness.BuildReport",$book) | Out-Null}
  catch [System.ArgumentNullException]{if($_.Exception.ParamName -ne 'ptr'){throw}}
@@ -35,6 +40,12 @@ Public Sub Invalidate(ByVal wb As Workbook)
     WRPerformance.Invalidate wb
 End Sub
 '@)
+ # Exercise migration from the names found in an older saved report.
+ $legacy=$book.Worksheets.Item('Fail Type Summary')
+ $summaryCodeName=$legacy.CodeName
+ $legacy.Name='W&R Performance'
+ $legacyScan=$book.Worksheets.Add()
+ $legacyScan.Name='Scan W-R Performance'
  $index=$book.Worksheets.Item('Import Index');$loc=$book.Worksheets.Item('Chip Locations')
  $loc.UsedRange.ClearContents()
  for($i=1;$i -le 36;$i++){$loc.Cells.Item($i+1,1).Value2=[double]$i;$loc.Cells.Item($i+1,2).Value2=[double]0}
@@ -119,14 +130,17 @@ End Sub
  Add-Map 'WT2' 'March' 1 'Read Fail' 500
  Write-Map
  Run-Report
- $ws=$book.Worksheets.Item('W&R Performance')
- Check ($ws.Range('A1').Value2 -eq "Scan`nW/R Performance") 'Scan merged title'
+ Check-ReportTabs
+ $ws=$book.Worksheets.Item('Fail Type Summary')
+ Check ($ws.CodeName -eq $summaryCodeName) 'Refresh created a new worksheet instead of renaming the summary'
+ Check ($ws.Range('A1').Value2 -eq "Scan`nFail Type Summary") 'Scan merged title'
  Check ($ws.Range('D1').Value2 -eq 'WT1 Chips' -and $ws.Range('H1').Value2 -eq 'WT2 Chips' -and $ws.Range('L1').Value2 -eq 'WT3 Chips') 'WT group headers'
  Check ($ws.Range('A3').Value2 -eq 'FAX768' -and $ws.Range('B3').Value2 -eq '#01' -and $ws.Range('C3').Value2 -eq 36) 'Identity or raw wafer die count wrong'
  Check ($ws.Range('D4').Value2 -eq 29 -and $ws.Range('H4').Value2 -eq 31 -and $ws.Range('L4').Value2 -eq 19) 'Summary reused a WT denominator'
  Check ($ws.Range('D3').Value2 -eq (15.0/29) -and $ws.Range('E3').Value2 -eq (15.0/29) -and $ws.Range('F3').Value2 -eq (3.0/29) -and $ws.Range('G3').Value2 -eq 0) 'Deduplication, exclusion or matching counts wrong'
+ Check ($ws.Range('H3').Value2 -eq (4.0/31) -and $ws.Range('I3').Value2 -eq (3.0/31) -and $ws.Range('J3').Value2 -eq (3.0/31)) 'WT2 Scan per-mode numerators'
  Check ($ws.Range('K3').Value2 -eq (1.0/31) -and $ws.Range('N8').Value2 -eq 0 -and $ws.Range('M8').Value2 -eq (1.0/19)) 'WT or Pattern mixed'
- Check ($ws.Range('A6').Value2 -eq "March`nW/R Performance") 'March did not output'
+ Check ($ws.Range('A6').Value2 -eq "March`nFail Type Summary") 'March did not output'
  Check ($ws.Range('D3:O3').NumberFormat -eq '0.00%') 'Percentage format'
  Check ($ws.Range('D3').Text -eq '51.72%') 'Extra count text found'
  foreach($address in @('A1:O3','A111:D132')){
@@ -148,29 +162,14 @@ End Sub
  Check ($ws.Range('D131').Text -eq '3.23%') 'Permutation percentage format'
  Check ($ws.ChartObjects(5).Chart.ChartTitle.Text -like 'March / WT2*31 DC Pass Chips') 'Chart uses the matching panel and denominator'
  Check ($ws.ChartObjects(5).Chart.SeriesCollection(1).Points().Count -eq 19) 'Chart must show four independent metrics and 15 combinations'
- $scan=$book.Worksheets.Item('Scan W-R Performance')
- Check ($scan.Range('D1').Value2 -eq 'WT1 DC Pass Chips' -and $scan.Range('D7').Value2 -eq 'WT2 DC Pass Chips') 'Scan WT blocks'
- Check ($scan.Range('A3').Value2 -eq 'FAX768' -and $scan.Range('B3').Value2 -eq '#01' -and $scan.Range('J2').Value2 -eq 'W+R+W/R') 'Scan table identity'
- Check ($scan.Range('C3').Value2 -eq 29 -and $scan.Range('C9').Value2 -eq 31 -and $scan.Range('C15').Value2 -eq 19) 'Scan denominators must use this WT evidence and deduplicate XY'
- Check ($scan.Range('D13').Value2 -eq 'WT3 DC Pass Chips' -and $scan.Range('E15').Value2 -eq (1.0/19)) 'Scan WT3 rate'
- $expected=@(4,3,3,1,1,1,1)
- for($j=0;$j -lt $expected.Count;$j++){
-  Check ($scan.Cells.Item(10,4+$j).Value2 -eq $expected[$j]) "Scan numerator at metric $j"
-  Check ($scan.Cells.Item(9,4+$j).Value2 -eq ($expected[$j] / 31.0)) "Scan percentage at metric $j"
- }
- Check ($scan.Range('J9').Text -eq '3.23%') 'Scan percentage format'
  $book.SaveCopyAs($Output)
  # Rerunning with one WT must remove WT2/3.
  $loc.Range('E3:E4').ClearContents()
  $index.Cells.Item(3,46).Resize($panels.Count-1,8).ClearContents()
  Run-Report
- Check ($ws.Range('H1').Value2 -eq $null -and $ws.Range('A6').Value2 -ne "March`nW/R Performance") 'Stale WT or Pattern'
+ Check ($ws.Range('H1').Value2 -eq $null -and $ws.Range('A6').Value2 -ne "March`nFail Type Summary") 'Stale WT or Pattern'
  Check ($ws.ChartObjects().Count -eq 1) 'Rerun retained stale charts'
- Check ($scan.Range('D7').Value2 -eq $null) 'Scan rerun retained stale WT'
- $index.Cells.Item(2,49).Value2='March'
- Run-Report
- Check ($scan.Range('A1').Value2 -like '*no Scan Wafer Map*') 'Missing Scan panel'
- $index.Cells.Item(2,49).Value2='Scan'
+ Check-ReportTabs
  # Zero denominator must display a dash.
  for($i=1;$i -le 36;$i++){
   $index.Cells.Item($i+1,30).Value2=[double]10
@@ -180,16 +179,20 @@ End Sub
  Run-Report
  Check ($ws.Range('D4').Value2 -eq 0 -and $ws.Range('D3').Value2 -eq '-') 'Division by zero'
  Check ($ws.Range('B17').Value2 -eq 0 -and $ws.Range('C17').Value2 -eq 0 -and $ws.Range('D17').Value2 -eq '-') 'Zero denominator detail'
- Check ($scan.Range('C3').Value2 -eq 0 -and $scan.Range('D3').Value2 -eq '-' -and $scan.Range('D4').Value2 -eq 0) 'Scan zero denominator'
+ # A duplicate old summary and Scan tab must also be removed on invalidation.
+ $legacy=$book.Worksheets.Add()
+ $legacy.Name='W&R Performance'
+ $legacyScan=$book.Worksheets.Add()
+ $legacyScan.Name='Scan W-R Performance'
  try{$app.Run("'"+$book.Name+"'!WRTestHarness.Invalidate",$book) | Out-Null}catch [System.ArgumentNullException]{if($_.Exception.ParamName -ne 'ptr'){throw}}
  Check ($ws.Range('A1').Value2 -like 'Source updated.*' -and $ws.Range('D3').Value2 -eq $null) 'Stale report invalidation'
  Check ($ws.ChartObjects().Count -eq 0) 'Invalidation retained stale charts'
- Check ($scan.Range('A1').Value2 -like 'Source updated.*' -and $scan.Range('D4').Value2 -eq $null) 'Stale Scan report invalidation'
+ Check-ReportTabs
  $book.Close($false);$book=$null
  $book=$app.Workbooks.Open($Output,0,$true)
- $ws=$book.Worksheets.Item('W&R Performance')
+ Check-ReportTabs
+ $ws=$book.Worksheets.Item('Fail Type Summary')
  Check ($ws.Range('D3').Value2 -eq (15.0/29) -and $ws.ChartObjects().Count -eq 6) 'Saved report did not survive reopen'
- Check ($book.Worksheets.Item('Scan W-R Performance').Range('C9').Value2 -eq 31) 'Saved Scan report did not survive reopen'
- Write-Output 'PASS 3 WT / 2 Pattern percentages, per-WT DC pass cohorts, per-chip/category deduplication, zero counts, overlap, all 15 combinations, detail counts and charts, per-WT Scan counts and seven metrics, missing panels, rerun, zero denominator and stale invalidation.'
+ Write-Output 'PASS 3 WT / 2 Pattern percentages, per-WT DC pass cohorts, per-chip/category deduplication, zero counts, overlap, all 15 combinations, detail counts and charts, Scan pattern counts, legacy tab migration, rerun, zero denominator and stale invalidation.'
  Write-Output 'PASS saved report reopened in native Excel with counts and charts intact.'
 }finally{if($book){$book.Close($false)};if($app){$app.Quit()}}
