@@ -1,8 +1,8 @@
 # Workbook releases
 
 Publish the full SRAM analysis workbook in this directory as
-'SRAM Extra BLK Failure  Analysis_v13.6.xlsm'. Keep the two spaces between
-'Failure' and 'Analysis'. The next versions are v13.7, v13.8, and so on,
+'SRAM Extra BLK Failure  Analysis_v13.7.xlsm'. Keep the two spaces between
+'Failure' and 'Analysis'. The next versions are v13.8, v13.9, and so on,
 incrementing the first digit after the decimal. Update default workbook paths
 in current/tools when renaming a release.
 

@@ -6,9 +6,9 @@ Private Const SCAN_REPORT As String = "Scan W-R Performance"
 
 Public Sub BuildReport(ByVal wb As Workbook)
     Dim loc As Worksheet, idx As Worksheet, ws As Worksheet
-    Dim coords As Object, excluded As Object, cats As Object
+    Dim coords As Object, passByWT As Object, passChips As Object
     Dim masks As Object, patterns As Collection
-    Dim seenPatterns As Object, panels As Object, scanPanels As Object, scanUnavailable As Object
+    Dim seenPatterns As Object, panels As Object, scanPanels As Object
     Dim data As Variant, key As Variant, totals As Variant
     Dim labels As Variant, weights As Variant, color As Variant
     Dim last As Long, i As Long, j As Long, phase As Long, phases As Long
@@ -29,22 +29,13 @@ Public Sub BuildReport(ByVal wb As Workbook)
             End If
         Next i
     End If
-    Set cats = BLKVminEngine.BLK_Categories(wb, "WT1")
-    Set excluded = CreateObject("Scripting.Dictionary")
-    For Each key In cats
-        Select Case CLng(cats(key))
-            Case 10, 11, 14, 15, 16, 17
-                If coords.Exists(CStr(key)) Then excluded(CStr(key)) = True
-        End Select
-    Next key
-    totalDie = coords.Count - excluded.Count
     phases = BLKVminEngine.BLK_PhaseCount(wb)
+    Set passByWT = DCPassChipsByWT(wb, phases)
     Set masks = CreateObject("Scripting.Dictionary")
     Set seenPatterns = CreateObject("Scripting.Dictionary")
     Set patterns = New Collection
     Set panels = CreateObject("Scripting.Dictionary")
     Set scanPanels = CreateObject("Scripting.Dictionary")
-    Set scanUnavailable = CreateObject("Scripting.Dictionary")
 
     last = idx.Cells(idx.Rows.Count, 46).End(xlUp).Row
     If last >= 2 Then
@@ -68,38 +59,28 @@ Public Sub BuildReport(ByVal wb As Workbook)
             i = last - top + 1: If i > 2048 Then i = 2048
             data = idx.Cells(top, 33).Resize(i, 12).Value2
             For i = 1 To UBound(data, 1)
-                If CStr(data(i, 1)) = "Wafer Maps" Then
+                If CStr(data(i, 1)) = "Wafer Maps" And CStr(data(i, 8)) = "Monitor Address Count" Then
                     wt = CStr(data(i, 4)): pattern = CStr(data(i, 5))
-                    Select Case CStr(data(i, 8))
-                        Case "Unavailable"
-                            If scanPanels.Exists(wt) And CStr(data(i, 12)) = "Excluded by Cat" Then
-                                If CStr(scanPanels(wt)) = pattern Then
-                                    chip = CStr(CLng(data(i, 6))) & "|" & CStr(CLng(data(i, 7)))
-                                    scanUnavailable(wt & "|" & chip) = True
-                                End If
-                            End If
-                        Case "Monitor Address Count"
-                            If IsError(data(i, 11)) Or Not IsNumeric(data(i, 11)) Then
-                                Err.Raise vbObjectError + 581, , "Invalid four-quadrant Map count."
-                            End If
-                            If CDbl(data(i, 11)) < 0 Then Err.Raise vbObjectError + 581, , "Negative four-quadrant Map count."
-                            If CDbl(data(i, 11)) > 0 Then
-                                chip = CStr(CLng(data(i, 6))) & "|" & CStr(CLng(data(i, 7)))
-                                If Not coords.Exists(chip) Then Err.Raise vbObjectError + 581, , "Map Chip is absent from Raw locations."
-                                If Not excluded.Exists(chip) Or StrComp(Trim$(CStr(pattern)), "Scan", vbTextCompare) = 0 Then
-                                    Select Case CStr(data(i, 9))
-                                        Case "Write Fail": category = 1
-                                        Case "Read Fail": category = 2
-                                        Case "Write&Read Fail": category = 4
-                                        Case "No monitor item Fail": category = 8
-                                        Case Else: Err.Raise vbObjectError + 581, , "Unknown four-quadrant category."
-                                    End Select
-                                    scope = wt & "|" & CStr(pattern) & "|" & chip
-                                    If masks.Exists(scope) Then category = category Or CLng(masks(scope))
-                                    masks(scope) = category
-                                End If
-                            End If
-                    End Select
+                    If IsError(data(i, 11)) Or Not IsNumeric(data(i, 11)) Then
+                        Err.Raise vbObjectError + 581, , "Invalid four-quadrant Map count."
+                    End If
+                    If CDbl(data(i, 11)) < 0 Then Err.Raise vbObjectError + 581, , "Negative four-quadrant Map count."
+                    If CDbl(data(i, 11)) > 0 And passByWT.Exists(wt) Then
+                        chip = CStr(CLng(data(i, 6))) & "|" & CStr(CLng(data(i, 7)))
+                        Set passChips = passByWT(wt)
+                        If passChips.Exists(chip) Then
+                            Select Case CStr(data(i, 9))
+                                Case "Write Fail": category = 1
+                                Case "Read Fail": category = 2
+                                Case "Write&Read Fail": category = 4
+                                Case "No monitor item Fail": category = 8
+                                Case Else: Err.Raise vbObjectError + 581, , "Unknown four-quadrant category."
+                            End Select
+                            scope = wt & "|" & CStr(pattern) & "|" & chip
+                            If masks.Exists(scope) Then category = category Or CLng(masks(scope))
+                            masks(scope) = category
+                        End If
+                    End If
                 End If
             Next i
         Next top
@@ -130,7 +111,7 @@ Public Sub BuildReport(ByVal wb As Workbook)
     top = 1
     detailTop = 5 + 5 * patterns.Count
     For Each pattern In patterns
-        With ws.Cells(top, 1).Resize(3, columns)
+        With ws.Cells(top, 1).Resize(4, columns)
             .Borders.LineStyle = xlContinuous: .Borders.Color = RGB(194, 207, 218)
             .Borders.Weight = xlThin
         End With
@@ -146,7 +127,8 @@ Public Sub BuildReport(ByVal wb As Workbook)
         End With
         ws.Cells(top + 2, 1).Value2 = lot
         ws.Cells(top + 2, 2).Value2 = wafer
-        ws.Cells(top + 2, 3).Value2 = totalDie
+        ws.Cells(top + 2, 3).Value2 = coords.Count
+        ws.Cells(top + 3, 3).Value2 = "DC Pass Chips"
         For phase = 1 To phases
             wt = "WT" & phase: col = 4 + 4 * (phase - 1)
             With ws.Cells(top, col).Resize(1, 4)
@@ -155,18 +137,23 @@ Public Sub BuildReport(ByVal wb As Workbook)
             End With
             totals = Array(0&, 0&, 0&, 0&)
             panel = wt & "|" & CStr(pattern)
+            Set passChips = passByWT(wt)
+            totalDie = passChips.Count
+            With ws.Cells(top + 3, col).Resize(1, 4)
+                .Merge
+                .Value2 = totalDie
+                .Interior.Color = RGB(221, 235, 247)
+            End With
             If panels.Exists(panel) Then
                 Erase combinationCounts
-                For Each key In coords
-                    If Not excluded.Exists(key) Then
-                        scope = panel & "|" & CStr(key)
-                        category = 0
-                        If masks.Exists(scope) Then category = CLng(masks(scope))
-                        combinationCounts(category) = combinationCounts(category) + 1
-                        For j = 0 To 3
-                            If (category And CLng(weights(j))) <> 0 Then totals(j) = CLng(totals(j)) + 1
-                        Next j
-                    End If
+                For Each key In passChips
+                    scope = panel & "|" & CStr(key)
+                    category = 0
+                    If masks.Exists(scope) Then category = CLng(masks(scope))
+                    combinationCounts(category) = combinationCounts(category) + 1
+                    For j = 0 To 3
+                        If (category And CLng(weights(j))) <> 0 Then totals(j) = CLng(totals(j)) + 1
+                    Next j
                 Next key
                 WriteCountDetail ws, detailTop, CStr(pattern), wt, totals, combinationCounts, totalDie
                 detailTop = detailTop + 24
@@ -197,10 +184,10 @@ Public Sub BuildReport(ByVal wb As Workbook)
         top = 4
     End If
     With ws.Cells(top, 1).Resize(1, columns)
-        .Merge: .Value2 = "DC Pass Chips = Total Die = All Wafer Chips - excluded WT1 Cats"
+        .Merge: .Value2 = "Each WT uses its own DC Pass Chips count. Total Die is the raw wafer count."
     End With
     With ws.Cells(top + 1, 1).Resize(1, columns)
-        .Merge: .Value2 = "Excluded Cat = C10 / C11 / C14 / C15 / C16 / C17"
+        .Merge: .Value2 = "Excluded Cat in each WT = C10 / C11 / C14 / C15 / C16 / C17 / C20"
     End With
     With ws.Cells(top + 2, 1).Resize(1, columns)
         .Merge: .Value2 = "W/R/RW/X count independently. Each combination requires exactly the listed Fail modes." & vbLf & _
@@ -218,14 +205,57 @@ Public Sub BuildReport(ByVal wb As Workbook)
     ws.PageSetup.Orientation = xlLandscape
     ws.PageSetup.Zoom = False
     ws.PageSetup.FitToPagesWide = 1: ws.PageSetup.FitToPagesTall = False
-    WriteScanReport wb, ws, coords, masks, scanPanels, scanUnavailable, lot, wafer, phases
+    WriteScanReport wb, ws, passByWT, masks, scanPanels, lot, wafer, phases
     ws.Activate: Application.ActiveWindow.DisplayGridlines = False
 End Sub
 
-Private Sub WriteScanReport(ByVal wb As Workbook, ByVal anchor As Worksheet, ByVal coords As Object, ByVal masks As Object, _
-                            ByVal scanPanels As Object, ByVal scanUnavailable As Object, ByVal lot As String, _
-                            ByVal wafer As String, ByVal phases As Long)
-    Dim ws As Worksheet, counts(0 To 7) As Long, failCounts As Variant
+Private Function DCPassChipsByWT(ByVal wb As Workbook, ByVal phases As Long) As Object
+    Dim result As Object, excluded As Object, passChips As Object, cats As Object
+    Dim fbc As Worksheet, data As Variant, key As Variant, wt As String, chip As String
+    Dim phase As Long, last As Long, first As Long, n As Long, i As Long
+
+    Set result = CreateObject("Scripting.Dictionary")
+    Set excluded = CreateObject("Scripting.Dictionary")
+    For phase = 1 To phases
+        wt = "WT" & phase
+        Set passChips = CreateObject("Scripting.Dictionary")
+        result.Add wt, passChips
+        Set cats = BLKVminEngine.BLK_Categories(wb, wt)
+        For Each key In cats
+            Select Case CLng(cats(key))
+                Case 10, 11, 14, 15, 16, 17, 20
+                    excluded(wt & "|" & CStr(key)) = True
+                Case Else
+                    passChips(key) = True
+            End Select
+        Next key
+    Next phase
+
+    'A Chip with no CATLST can still have function test records in this WT.
+    Set fbc = wb.Worksheets("FBC by BLK")
+    last = fbc.Cells(fbc.Rows.Count, 1).End(xlUp).Row
+    For first = 2 To last Step 4096
+        n = last - first + 1: If n > 4096 Then n = 4096
+        data = fbc.Cells(first, 1).Resize(n, 4).Value2
+        For i = 1 To n
+            wt = CStr(data(i, 1))
+            If result.Exists(wt) Then
+                If Len(CStr(data(i, 3))) > 0 And Len(CStr(data(i, 4))) > 0 Then
+                    chip = CStr(CLng(data(i, 3))) & "|" & CStr(CLng(data(i, 4)))
+                    If Not excluded.Exists(wt & "|" & chip) Then
+                        Set passChips = result(wt)
+                        passChips(chip) = True
+                    End If
+                End If
+            End If
+        Next i
+    Next first
+    Set DCPassChipsByWT = result
+End Function
+
+Private Sub WriteScanReport(ByVal wb As Workbook, ByVal anchor As Worksheet, ByVal passByWT As Object, ByVal masks As Object, _
+                            ByVal scanPanels As Object, ByVal lot As String, ByVal wafer As String, ByVal phases As Long)
+    Dim ws As Worksheet, counts(0 To 7) As Long, failCounts As Variant, passChips As Object
     Dim phase As Long, top As Long, totalDie As Long, category As Long, j As Long
     Dim wt As String, panel As String, scope As String, key As Variant
 
@@ -239,17 +269,15 @@ Private Sub WriteScanReport(ByVal wb As Workbook, ByVal anchor As Worksheet, ByV
         wt = "WT" & phase
         If scanPanels.Exists(wt) Then
             Erase counts
-            totalDie = 0
+            Set passChips = passByWT(wt)
+            totalDie = passChips.Count
             panel = wt & "|" & CStr(scanPanels(wt))
-            For Each key In coords
-                If Not scanUnavailable.Exists(wt & "|" & CStr(key)) Then
-                    totalDie = totalDie + 1
-                    scope = panel & "|" & CStr(key)
-                    category = 0
-                    'Keep the Write, Read and Write&Read bits.
-                    If masks.Exists(scope) Then category = CLng(masks(scope)) And 7
-                    counts(category) = counts(category) + 1
-                End If
+            For Each key In passChips
+                scope = panel & "|" & CStr(key)
+                category = 0
+                'Keep the Write, Read and Write&Read bits.
+                If masks.Exists(scope) Then category = CLng(masks(scope)) And 7
+                counts(category) = counts(category) + 1
             Next key
             failCounts = Array(counts(1) + counts(3) + counts(5) + counts(7), _
                                counts(2) + counts(3) + counts(6) + counts(7), _
@@ -283,7 +311,7 @@ Private Sub WriteScanReport(ByVal wb As Workbook, ByVal anchor As Worksheet, ByV
                 End With
             Next j
             With ws.Cells(top + 4, 1).Resize(1, 10)
-                .Merge: .Value2 = "Raw Chips: " & coords.Count & "    |    Gray / Unavailable: " & (coords.Count - totalDie)
+                .Merge: .Value2 = "DC Pass Count uses CATLST and FBC records for " & wt & "."
                 .Interior.Color = RGB(241, 245, 249)
             End With
             top = top + 6

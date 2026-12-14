@@ -1,10 +1,10 @@
-# SRAM Extra BLK Failure Analysis v13.6
+# SRAM Extra BLK Failure Analysis v13.7
 
-[下載完整 VBA Excel](current/templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.6.xlsm?raw=true)
+[下載完整 VBA Excel](current/templates/SRAM%20Extra%20BLK%20Failure%20%20Analysis_v13.7.xlsm?raw=true)
 
-修正 FreezePanes 1004。若 Excel 無法凍結窗格，已產生的 FBC 比對表仍可用，並繼續更新 Wafer Maps 與 W/R Performance。已用 WT1～WT3 模擬 ASC 驗證正常匯入與模擬 1004 兩種情況。
+修正 W/R 報表的分母。WT1、WT2、WT3 各使用自身的 DC Pass Count，依該 WT 的 CATLST 與 FBC Die 座標去重後計算。
 
-新增 `Scan W-R Performance` 工作表。每個 WT 顯示 W、R、W/R 和四種組合的 Fail Chips、DC Pass Count 與百分比。分母為 Raw Chip 顆數扣除該 WT 的 Scan Wafer Map 灰底 Chip。原有 `W&R Performance` 同時提供各 Pattern 的 W、R、RW、X、15 種精確組合及圖表。
+`Scan W-R Performance` 顯示每個 WT 的七種失效計數與百分比。`W&R Performance` 顯示各 Pattern 的 W、R、RW、X、15 種精確組合與圖表，總表逐 WT 列出分母。
 
 「匯入並分析」與「Refresh Maps」完成後自動更新兩張報表。詳見 [W/R Performance 說明](current/docs/WR_PERFORMANCE.md)。
 

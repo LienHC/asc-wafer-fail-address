@@ -1,3 +1,10 @@
+# v13.7
+
+- `W&R Performance` 和 `Scan W-R Performance` 各自使用每個 WT 的 DC Pass Count。分母依同一 WT 的 CATLST 與 FBC 座標去重，扣除 C10、C11、C14、C15、C16、C17、C20。
+- 總表新增各 WT 的 DC Pass Chips，並將全片 Raw Die Count 顯示在 Total Die。詳細表、圖表和百分比使用同一個 WT 分母。
+
+---
+
 # v13.6
 
 - 修正 FreezePanes 1004。若 Excel 無法凍結窗格，已產生的 FBC 比對表仍可用，並繼續更新 Wafer Maps 與 W/R Performance。
