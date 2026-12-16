@@ -10,9 +10,9 @@
 
 Config 支援 1000 以上的 TNO，並讀取到 A 欄最後一筆。超過 15 位的 TNO 請以文字輸入。批次匯出依 WT 分頁，Excel 左下角顯示進度。[下載 Excel](templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.5.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output---tno-by-wt-v15)
 
-## Address Data Auto output v1.9
+## Address Data Auto output v1.10
 
-批次匯出完成後會顯示檔案數與運行時間。開啟匯出的 `.xlsm` 並啟用巨集，即可雙擊 Cat Wafer Map 上的 Chip 查看失效明細。[下載 Excel](templates/Address%20Data%20Auto%20output_v1.9.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output-v19)
+Config、Fail Address、Fail BLK 與 Chip Fail Details 支援大於 999 的 TNO。開啟匯出的 `.xlsm` 並啟用巨集，即可雙擊 Cat Wafer Map 上的 Chip 查看失效明細。[下載 Excel](templates/Address%20Data%20Auto%20output_v1.10.xlsm?raw=true) · [操作說明](templates/README.md#address-data-auto-output-v110)
 
 
 ---

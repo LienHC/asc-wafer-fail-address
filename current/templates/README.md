@@ -77,6 +77,14 @@ WT1、WT2、WT3 使用各自的 DC Pass Count。總表、詳細表、圖表和 S
 
 已用兩片模擬晶圓驗證分片、WT 命名、數字表頭與註解、BL=1 Cat 及晶粒篩選。
 
+## Address Data Auto output v1.10
+
+[下載 v1.10（.xlsm）](Address%20Data%20Auto%20output_v1.10.xlsm?raw=true)
+
+1. Config A 欄 Monitor 與 D 欄 Function 可輸入大於等於 100 的整數 TNO，讀取範圍延伸到各欄最後一筆。超過 15 位的 TNO 請先將儲存格設為文字再輸入。
+2. 使用批次匯出按鈕選取 ASC。Fail Address 和 Fail BLK 保留完整 TNO，雙擊 Cat Wafer Map 上的 Chip 可從 Chip Fail Details 查看各 WT 的 FBC 和失效位址。
+3. Fail Address 的 TNO 欄數受 Excel 單張工作表限制。相同 Config 內的 TNO 數乘以匯出 WT 數，最多可使用 16,376 欄。
+
 ## Address Data Auto output v1.9
 
 [下載 v1.9（.xlsm）](Address%20Data%20Auto%20output_v1.9.xlsm?raw=true)
