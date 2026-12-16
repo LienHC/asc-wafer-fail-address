@@ -48,6 +48,14 @@ WT1、WT2、WT3 使用各自的 DC Pass Count。總表、詳細表、圖表和 S
 
 驗證採合成資料，尚未以公司正式 ASC 執行完整匯入；Excel 2016 實機相容性亦未另行驗證。
 
+## Address Data Auto output - TNO by WT v1.5
+
+[下載 v1.5（.xlsm）](Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.5.xlsm?raw=true)
+
+1. 在 Windows 桌面版 Excel 開啟範本並啟用巨集。在 Config A 欄從第 2 列輸入大於等於 100 的整數 TNO，B 欄 Item Name 選填。輸入超過 15 位的 TNO 前，先將對應的 A 欄儲存格設為文字。
+2. 執行 **Import ASC and Export Wafers** 選取 ASC。每個輸出 WT 分頁依 Config 順序顯示 TNO。超過 15 位的表頭以文字儲存，保留所有數字。
+3. Config 讀到 A 欄最後一筆。Excel 每張工作表有 16,384 欄，扣除 7 欄地址及 Cat 欄位後，每張 WT 分頁可容納 16,377 個 TNO。
+
 ## Address Data Auto output - TNO by WT v1.4
 
 [下載 v1.4（.xlsm）](Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.4.xlsm?raw=true)

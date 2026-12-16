@@ -6,9 +6,9 @@
 
 「匯入並分析」與「Refresh Maps」會自動更新總表，並整理舊版的 W/R 報表分頁。詳見 [W/R Performance 說明](current/docs/WR_PERFORMANCE.md)。
 
-## Address Data Auto output - TNO by WT v1.4
+## Address Data Auto output - TNO by WT v1.5
 
-Config 只需填 TNO，Item Name 選填。批次匯出依 WT 分頁，Excel 左下角顯示進度。[下載 Excel](current/templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.4.xlsm?raw=true) · [操作說明](current/templates/README.md#address-data-auto-output---tno-by-wt-v14)
+Config 支援 1000 以上的 TNO，並讀取到 A 欄最後一筆。超過 15 位的 TNO 請以文字輸入。批次匯出依 WT 分頁，Excel 左下角顯示進度。[下載 Excel](current/templates/Address%20Data%20Auto%20output%20-%20TNO%20by%20WT_v1.5.xlsm?raw=true) · [操作說明](current/templates/README.md#address-data-auto-output---tno-by-wt-v15)
 
 ## Address Data Auto output v1.9
 
